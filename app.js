@@ -1,11 +1,11 @@
-import {
+const {
   INTRO_STEPS,
   FIRST_EXPERIENCE,
   CATEGORIES,
   findCategory,
   findSession,
   findCardById
-} from './data/index.js';
+} = window.KYK_DATA;
 
 const STORAGE_KEYS = {
   FAVS: 'kyk_favorites_v1',
@@ -65,7 +65,11 @@ function navigate(screen, params = {}, { pushHistory = true } = {}) {
   }
   state.screen = screen;
   state.params = params;
+  try {
   render();
+} catch (err) {
+  appEl.innerHTML = `<div style="padding:32px 20px;text-align:center;color:#E55A4A;font-weight:700;">حدث خطأ أثناء تشغيل اللعبة: ${err.message}</div>`;
+}
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -74,7 +78,11 @@ function goBack() {
     const prev = state.history.pop();
     state.screen = prev.screen;
     state.params = prev.params;
-    render();
+    try {
+  render();
+} catch (err) {
+  appEl.innerHTML = `<div style="padding:32px 20px;text-align:center;color:#E55A4A;font-weight:700;">حدث خطأ أثناء تشغيل اللعبة: ${err.message}</div>`;
+}
     window.scrollTo({ top: 0, behavior: 'instant' });
   } else {
     navigate('categories', {}, { pushHistory: false });
@@ -96,7 +104,11 @@ function toggleFavorite(cardId) {
     showToast('تمت إزالة الكارت من المفضلة');
   }
   saveJson(STORAGE_KEYS.FAVS, state.favorites);
+  try {
   render();
+} catch (err) {
+  appEl.innerHTML = `<div style="padding:32px 20px;text-align:center;color:#E55A4A;font-weight:700;">حدث خطأ أثناء تشغيل اللعبة: ${err.message}</div>`;
+}
 }
 
 function markSessionCompleted(sessionNumber) {
@@ -535,4 +547,8 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-render();
+try {
+  render();
+} catch (err) {
+  appEl.innerHTML = `<div style="padding:32px 20px;text-align:center;color:#E55A4A;font-weight:700;">حدث خطأ أثناء تشغيل اللعبة: ${err.message}</div>`;
+}
