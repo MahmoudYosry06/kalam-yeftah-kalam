@@ -132,6 +132,8 @@ const ICONS = {
   home: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`,
   heart: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>`,
   heartFilled: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>`,
+  copy: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  check: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
   shuffle: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
   smile: `<svg width="28" height="28" viewBox="0 0 24 24" fill="#F9C74F" stroke="#23313F" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2" fill="none" stroke-linecap="round"/><circle cx="9" cy="10" r="1" fill="#23313F" stroke="none"/><circle cx="15" cy="10" r="1" fill="#23313F" stroke="none"/></svg>`,
   search: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2E7D8B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
@@ -178,6 +180,67 @@ function renderTopNav({ showBack = true, showHome = true, extraRight = '' } = {}
       </div>
     </header>
   `;
+}
+
+function renderCardActions(cardId, isFav) {
+  return `
+    <div class="card-actions">
+      <button class="card-copy-btn" data-action="copy" data-card-id="${cardId}" aria-label="نسخ السؤال" title="نسخ السؤال">
+        ${ICONS.copy}
+      </button>
+      <button class="card-fav-btn ${isFav ? 'active' : ''}" data-action="fav" data-card-id="${cardId}" aria-label="حفظ في المفضلة" title="حفظ في المفضلة">
+        ${isFav ? ICONS.heartFilled : ICONS.heart}
+      </button>
+    </div>
+  `;
+}
+
+async function copyCardText(cardId, btnEl) {
+  const info = findCardById(cardId);
+  if (!info) return;
+  const text = info.card.text;
+  let copied = false;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+
+  if (!copied) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+    document.body.removeChild(ta);
+  }
+
+  if (copied) {
+    showToast('تم نسخ السؤال 📋');
+    if (btnEl) {
+      btnEl.classList.add('copied');
+      btnEl.innerHTML = ICONS.check;
+      setTimeout(() => {
+        if (btnEl.isConnected) {
+          btnEl.classList.remove('copied');
+          btnEl.innerHTML = ICONS.copy;
+        }
+      }, 1400);
+    }
+  } else {
+    showToast('تعذر نسخ السؤال');
+  }
 }
 
 function render() {
@@ -280,9 +343,7 @@ function render() {
         <span>الكارت ${toArabicDigits(idx + 1)} من ${toArabicDigits(total)}</span>
       </div>
       <div class="question-card" id="swipe-card">
-        <button class="card-fav-btn ${isFav ? 'active' : ''}" data-action="fav" data-card-id="${card.id}" aria-label="حفظ في المفضلة">
-          ${isFav ? ICONS.heartFilled : ICONS.heart}
-        </button>
+        ${renderCardActions(card.id, isFav)}
         <p class="question-text">${card.text}</p>
       </div>
       <p class="swipe-hint">اسحب الكارت يمين أو شمال للتنقل</p>
@@ -418,9 +479,7 @@ function render() {
         </div>
         <div class="question-card" id="swipe-card">
           ${card.badge ? `<span class="challenge-badge theme-bg">${card.badge}</span>` : ''}
-          <button class="card-fav-btn ${isFav ? 'active' : ''}" data-action="fav" data-card-id="${card.id}" aria-label="حفظ في المفضلة">
-            ${isFav ? ICONS.heartFilled : ICONS.heart}
-          </button>
+          ${renderCardActions(card.id, isFav)}
           <p class="question-text">${card.text}</p>
         </div>
         <p class="swipe-hint">اسحب الكارت يمين أو شمال للتنقل</p>
@@ -472,7 +531,10 @@ function render() {
               <div class="fav-item" data-action="open-fav" data-card-id="${item.card.id}">
                 <div class="fav-item-head">
                   <span class="fav-item-meta">${item.category ? `${item.category.title} · ${item.title}` : item.title}</span>
-                  <button class="icon-btn fav-active" style="width:30px;height:30px;" data-action="fav" data-card-id="${item.card.id}" aria-label="إزالة من المفضلة">${ICONS.heartFilled}</button>
+                  <div class="nav-actions">
+                    <button class="icon-btn" style="width:30px;height:30px;" data-action="copy" data-card-id="${item.card.id}" aria-label="نسخ السؤال" title="نسخ السؤال">${ICONS.copy}</button>
+                    <button class="icon-btn fav-active" style="width:30px;height:30px;" data-action="fav" data-card-id="${item.card.id}" aria-label="إزالة من المفضلة">${ICONS.heartFilled}</button>
+                  </div>
                 </div>
                 <p class="fav-item-text">${item.card.text}</p>
               </div>
@@ -515,6 +577,9 @@ appEl.addEventListener('click', (e) => {
   } else if (action === 'fav') {
     e.stopPropagation();
     toggleFavorite(target.dataset.cardId);
+  } else if (action === 'copy') {
+    e.stopPropagation();
+    copyCardText(target.dataset.cardId, target);
   } else if (action === 'random') {
     openRandomCard();
   } else if (action === 'finish-session') {

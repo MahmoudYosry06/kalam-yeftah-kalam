@@ -453,10 +453,17 @@ body {
   font-weight: 700;
 }
 
-.card-fav-btn {
+.card-actions {
   position: absolute;
   top: 14px;
   left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-fav-btn,
+.card-copy-btn {
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -470,10 +477,21 @@ body {
   transition: all 0.15s ease;
 }
 
+.card-fav-btn:active,
+.card-copy-btn:active {
+  transform: scale(0.92);
+}
+
 .card-fav-btn.active {
   background: #FDE8E6;
   border-color: #F9C6C0;
   color: var(--coral);
+}
+
+.card-copy-btn.copied {
+  background: #E2F3EF;
+  border-color: #A7DFD6;
+  color: var(--teal);
 }
 
 .question-text {

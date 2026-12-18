@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kalam-yeftah-kalam-v2';
+const CACHE_NAME = 'kalam-yeftah-kalam-v3';
 const ASSETS = [
   './',
   './index.html',
